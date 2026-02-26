@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ビブリオバトルタイマー</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#f0f4ff;
+  --card:#ffffff;
+  --text:#1a1d2e;
+  --text-sub:#6b7280;
+  --border:#e5e7eb;
+  --pres:#4f6ef7;
+  --pres-light:#eef1ff;
+  --qa:#22a06b;
+  --qa-light:#e3f9ee;
+  --warn:#e53e3e;
+  --warn-light:#fff5f5;
+  --ready:#9ca3af;
+  --ready-light:#f3f4f6;
+  --btn-start:#4f6ef7;
+  --btn-pause:#f59e0b;
+  --btn-reset:#ef4444;
+  --btn-qa:#22a06b;
+  --shadow: 0 2px 8px rgba(79,110,247,.12), 0 1px 3px rgba(0,0,0,.08);
+  --shadow-lg: 0 8px 32px rgba(79,110,247,.15), 0 2px 8px rgba(0,0,0,.08);
+}
+body.dark{
+  --bg:#0d0f1a;
+  --card:#161929;
+  --text:#e8eaf6;
+  --text-sub:#8892b0;
+  --border:#2a2f4a;
+  --pres-light:#1e2550;
+  --qa-light:#0d2e1e;
+  --warn-light:#2e0d0d;
+  --ready-light:#1e2030;
+  --shadow: 0 2px 8px rgba(0,0,0,.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.5);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+body{
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  background:var(--bg);
+  min-height:100vh;
+  padding:1.5em 1em;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  color:var(--text);
+  transition:background .3s,color .3s;
+}
+
+.card{
+  background:var(--card);
+  max-width:480px;
+  width:100%;
+  border-radius:28px;
+  box-shadow:var(--shadow-lg);
+  padding:2em 1.8em;
+  transition:background .3s,box-shadow .3s;
+}
+
+/* ─── Header ─── */
+.app-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:1.4em;
+}
+.app-title{
+  display:flex;
+  align-items:center;
+  gap:.4em;
+  font-size:1.2em;
+  font-weight:900;
+  color:var(--pres);
+  letter-spacing:.02em;
+}
+.app-title .icon{font-size:1.3em;}
+
+.icon-btn{
+  background:none;
+  border:1px solid var(--border);
+  border-radius:10px;
+  width:36px;height:36px;
+  cursor:pointer;
+  font-size:1em;
+  color:var(--text-sub);
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s,border-color .2s;
+}
+.icon-btn:hover{background:var(--border);}
+
+/* ─── Book title input ─── */
+.book-section{
+  margin-bottom:1.2em;
+}
+#titleInput{
+  width:100%;
+  padding:.65em .9em;
+  border-radius:14px;
+  border:1.5px solid var(--border);
+  font-size:.95em;
+  font-family:inherit;
+  color:var(--text);
+  background:var(--card);
+  outline:none;
+  transition:border-color .2s;
+}
+#titleInput:focus{border-color:var(--pres);}
+#titleDisplay{
+  display:none;
+  background:var(--pres-light);
+  color:var(--pres);
+  border-radius:12px;
+  padding:.5em .8em;
+  font-size:.95em;
+  font-weight:700;
+  cursor:pointer;
+}
+#titleDisplay:hover{opacity:.85;}
+
+/* ─── Time selectors ─── */
+.time-row{
+  display:flex;
+  gap:.7em;
+  margin-bottom:1.4em;
+}
+.time-select-wrap{
+  flex:1;
+}
+.time-select-wrap label{
+  display:block;
+  font-size:.75em;
+  font-weight:700;
+  color:var(--text-sub);
+  margin-bottom:.3em;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+select{
+  width:100%;
+  padding:.55em .7em;
+  border-radius:12px;
+  border:1.5px solid var(--border);
+  font-size:.9em;
+  font-family:inherit;
+  color:var(--text);
+  background:var(--card);
+  outline:none;
+  cursor:pointer;
+  transition:border-color .2s;
+}
+select:focus{border-color:var(--pres);}
+select:disabled{opacity:.45;cursor:default;}
+
+/* ─── Status badge ─── */
+#statusLabel{
+  display:inline-flex;
+  align-items:center;
+  gap:.35em;
+  padding:.3em .9em;
+  border-radius:999px;
+  font-size:.8em;
+  font-weight:700;
+  letter-spacing:.04em;
+  transition:background .3s,color .3s;
+}
+.ready{background:var(--ready-light);color:var(--ready);}
+.pres{background:var(--pres-light);color:var(--pres);}
+.qa{background:var(--qa-light);color:var(--qa);}
+.done{background:var(--ready-light);color:var(--ready);}
+
+/* ─── Timer display ─── */
+.timer-block{
+  text-align:center;
+  margin:1em 0 1.2em;
+  position:relative;
+}
+.status-row{text-align:center;margin-bottom:.5em;}
+
+#timer{
+  font-family:'DM Mono',monospace;
+  font-size:5.5em;
+  font-weight:500;
+  letter-spacing:.02em;
+  line-height:1;
+  color:var(--text);
+  transition:color .3s;
+}
+#timer.warning{
+  color:var(--warn);
+  animation:pulse 1s infinite;
+}
+#timer.warning-blink{
+  animation:pulse .6s infinite;
+}
+@keyframes pulse{
+  0%,100%{opacity:1}
+  50%{opacity:.55}
+}
+
+/* ─── Progress bar ─── */
+.progress-wrap{
+  height:6px;
+  background:var(--border);
+  border-radius:99px;
+  overflow:hidden;
+  margin-bottom:1.4em;
+}
+#progressBar{
+  height:100%;
+  border-radius:99px;
+  background:var(--pres);
+  transition:width .9s linear, background .3s;
+  width:100%;
+}
+#progressBar.qa-bar{background:var(--qa);}
+#progressBar.warn-bar{background:var(--warn);}
+
+/* ─── Buttons ─── */
+.btn-main{
+  width:100%;
+  padding:.85em;
+  border:none;
+  border-radius:16px;
+  font-size:1em;
+  font-family:inherit;
+  font-weight:700;
+  cursor:pointer;
+  transition:opacity .2s, transform .1s, background .2s;
+  letter-spacing:.02em;
+  margin-bottom:.7em;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.4em;
+}
+.btn-main:active{transform:scale(.97);}
+.btn-main:disabled{opacity:.38;cursor:default;transform:none;}
+
+.btn-row{
+  display:flex;
+  gap:.6em;
+  margin-bottom:.7em;
+}
+.btn-half{
+  flex:1;
+  padding:.75em;
+  border:none;
+  border-radius:14px;
+  font-size:.9em;
+  font-family:inherit;
+  font-weight:700;
+  cursor:pointer;
+  transition:opacity .2s, transform .1s;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.35em;
+}
+.btn-half:active{transform:scale(.96);}
+.btn-half:disabled{opacity:.38;cursor:default;transform:none;}
+
+#startBtn{background:var(--btn-start);color:#fff;}
+#pauseBtn{background:var(--btn-pause);color:#fff;}
+#resetBtn{background:var(--btn-reset);color:#fff;}
+#qaBtn{background:var(--btn-qa);color:#fff;}
+
+/* ─── Settings panel ─── */
+.settings-panel{
+  border-top:1px solid var(--border);
+  margin-top:1em;
+  padding-top:1em;
+  display:none;
+}
+.settings-panel.open{display:block;}
+.setting-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:.4em 0;
+  font-size:.9em;
+  color:var(--text-sub);
+}
+.setting-row label{font-weight:700;}
+input[type=range]{
+  width:120px;
+  accent-color:var(--pres);
+}
+/* Toggle switch */
+.toggle-wrap{position:relative;width:42px;height:24px;}
+.toggle-wrap input{opacity:0;width:0;height:0;}
+.toggle-track{
+  position:absolute;inset:0;
+  background:var(--border);
+  border-radius:99px;
+  cursor:pointer;
+  transition:background .2s;
+}
+.toggle-wrap input:checked + .toggle-track{background:var(--pres);}
+.toggle-track::after{
+  content:'';
+  position:absolute;
+  width:18px;height:18px;
+  background:#fff;
+  border-radius:50%;
+  top:3px;left:3px;
+  transition:transform .2s;
+  box-shadow:0 1px 3px rgba(0,0,0,.2);
+}
+.toggle-wrap input:checked + .toggle-track::after{transform:translateX(18px);}
+</style>
+</head>
+
+<body>
+<div class="card">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div class="app-title">
+      <span class="icon">📘</span>
+      ビブリオバトル
+    </div>
+    <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
+  </div>
+
+  <!-- Book title -->
+  <div class="book-section">
+    <input id="titleInput" placeholder="📖 本のタイトルを入力（Enterで確定）">
+    <div id="titleDisplay"></div>
+  </div>
+
+  <!-- Time selectors -->
+  <div class="time-row">
+    <div class="time-select-wrap">
+      <label>プレゼン時間</label>
+      <select id="presTime">
+        <option value="180">3分</option>
+        <option value="300" selected>5分</option>
+      </select>
+    </div>
+    <div class="time-select-wrap">
+      <label>ディスカッション</label>
+      <select id="qaTime">
+        <option value="120" selected>2分</option>
+        <option value="180">3分</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Status + Timer -->
+  <div class="status-row">
+    <span id="statusLabel" class="ready">⏳ 準備中</span>
+  </div>
+  <div class="timer-block">
+    <div id="timer">05:00</div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-wrap">
+    <div id="progressBar"></div>
+  </div>
+
+  <!-- Main button -->
+  <button class="btn-main" id="startBtn">▶ スタート</button>
+
+  <!-- Sub buttons -->
+  <div class="btn-row">
+    <button class="btn-half" id="pauseBtn" disabled>⏸ 一時停止</button>
+    <button class="btn-half" id="resetBtn">🔄 リセット</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn-main" id="qaBtn" disabled style="margin-bottom:0;">💬 ディスカッションへ</button>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-panel" id="settingsPanel">
+    <div class="setting-row">
+      <label>🔊 音量</label>
+      <input type="range" id="volumeRange" min="0" max="1" step="0.05" value="0.5">
+    </div>
+    <div class="setting-row">
+      <label>🌙 ダークモード</label>
+      <label class="toggle-wrap">
+        <input type="checkbox" id="darkToggle">
+        <span class="toggle-track"></span>
+      </label>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──
+let audioCtx = null;
+let intervalId = null;
+let timeLeft = 0;
+let totalTime = 0;
+let isPaused = false;
+let isQATime = false;
+let hasStarted = false;
+let isFinished = false;
+let volume = 0.5;
+let oneMinutePlayed = false;
+
+// ── DOM refs ──
+const timerDisp   = document.getElementById('timer');
+const statusLbl   = document.getElementById('statusLabel');
+const progressBar = document.getElementById('progressBar');
+const startBtn    = document.getElementById('startBtn');
+const pauseBtn    = document.getElementById('pauseBtn');
+const resetBtn    = document.getElementById('resetBtn');
+const qaBtn       = document.getElementById('qaBtn');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsPanel = document.getElementById('settingsPanel');
+const presTime    = document.getElementById('presTime');
+const qaTime      = document.getElementById('qaTime');
+const titleInput  = document.getElementById('titleInput');
+const titleDisplay = document.getElementById('titleDisplay');
+const volumeRange = document.getElementById('volumeRange');
+const darkToggle  = document.getElementById('darkToggle');
+
+// ── Audio ──
+function initAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  audioCtx.resume();
+}
+
+function softBeep(freq, delay=0){
+  if(!audioCtx) return;
+  const t = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(volume, t+.05);
+  g.gain.linearRampToValueAtTime(0, t+.4);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(t); o.stop(t+.5);
+}
+
+function play(arr){ arr.forEach((f,i) => softBeep(f, i*.18)); }
+
+// ── Helpers ──
+function fmt(s){
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+
+function setStatus(cls, text){
+  statusLbl.className = cls;
+  statusLbl.textContent = text;
+}
+
+function updateProgress(){
+  const pct = totalTime > 0 ? (timeLeft / totalTime) * 100 : 100;
+  progressBar.style.width = pct + '%';
+
+  progressBar.classList.remove('qa-bar','warn-bar');
+  if(isQATime) progressBar.classList.add('qa-bar');
+  else if(timeLeft <= 60) progressBar.classList.add('warn-bar');
+}
+
+function updateUI(){
+  // Disable selectors once started
+  presTime.disabled = hasStarted;
+  qaTime.disabled   = hasStarted;
+
+  // Start button
+  if(!hasStarted){
+    startBtn.disabled = false;
+    startBtn.innerHTML = '▶ スタート';
+  } else if(isFinished){
+    startBtn.disabled = true;
+    startBtn.innerHTML = '✅ 終了';
+  } else if(intervalId && !isPaused){
+    startBtn.disabled = true;
+    startBtn.innerHTML = '▶ 計測中…';
+  } else {
+    startBtn.disabled = false;
+    startBtn.innerHTML = '▶ 再開';
+  }
+
+  // Pause button
+  pauseBtn.disabled = !hasStarted || isFinished;
+  pauseBtn.innerHTML = isPaused ? '▶ 再開' : '⏸ 一時停止';
+  pauseBtn.style.background = isPaused ? '#22a06b' : '#f59e0b';
+
+  // QA button: only during pres phase
+  qaBtn.disabled = !hasStarted || isQATime || isFinished;
+}
+
+// ── Timer ──
+function stopInterval(){
+  if(intervalId){ clearInterval(intervalId); intervalId = null; }
+}
+
+function startTimer(){
+  if(intervalId) return; // prevent double-start
+  intervalId = setInterval(()=>{
+    if(isPaused) return;
+    timeLeft--;
+    if(timeLeft < 0) timeLeft = 0;
+
+    timerDisp.textContent = fmt(timeLeft);
+    updateProgress();
+
+    // 1-minute warning (pres only)
+    if(!isQATime && timeLeft === 60 && !oneMinutePlayed){
+      play([784]);
+      oneMinutePlayed = true;
+      timerDisp.classList.add('warning');
+    }
+
+    if(timeLeft <= 0){
+      stopInterval();
+      timerDisp.classList.remove('warning','warning-blink');
+
+      if(!isQATime){
+        // Transition to QA
+        play([659, 784]);
+        isQATime = true;
+        oneMinutePlayed = false;
+        totalTime = timeLeft = +qaTime.value;
+        progressBar.style.width = '100%';
+        setStatus('qa','💬 ディスカッション');
+        updateUI();
+        startTimer();
+      } else {
+        // All done
+        play([523, 659, 784]);
+        isFinished = true;
+        setStatus('done','✅ 終了');
+        timerDisp.classList.add('warning-blink');
+        updateUI();
+      }
+    }
+  }, 1000);
+}
+
+// ── Button handlers ──
+startBtn.onclick = ()=>{
+  initAudio();
+
+  if(!hasStarted){
+    // Fresh start
+    hasStarted = true;
+    isQATime = false;
+    isFinished = false;
+    isPaused = false;
+    oneMinutePlayed = false;
+    totalTime = timeLeft = +presTime.value;
+    timerDisp.textContent = fmt(timeLeft);
+    timerDisp.classList.remove('warning','warning-blink');
+    progressBar.style.width = '100%';
+    setStatus('pres','🎤 プレゼン中');
+    play([523, 659]);
+    updateUI();
+    startTimer();
+  } else if(isPaused){
+    // Resume via start button (same as pause toggle)
+    isPaused = false;
+    updateUI();
+    if(!intervalId) startTimer();
+  }
+};
+
+pauseBtn.onclick = ()=>{
+  if(!hasStarted || isFinished) return;
+  isPaused = !isPaused;
+  if(!isPaused && !intervalId) startTimer(); // resume interval if it was cleared
+  updateUI();
+};
+
+resetBtn.onclick = ()=>{
+  stopInterval();
+  hasStarted = false;
+  isQATime = false;
+  isFinished = false;
+  isPaused = false;
+  oneMinutePlayed = false;
+  totalTime = timeLeft = +presTime.value;
+  timerDisp.textContent = fmt(timeLeft);
+  timerDisp.classList.remove('warning','warning-blink');
+  progressBar.style.width = '100%';
+  progressBar.classList.remove('qa-bar','warn-bar');
+  setStatus('ready','⏳ 準備中');
+  // タイトルリセット
+  titleInput.value = '';
+  titleInput.style.display = '';
+  titleDisplay.textContent = '';
+  titleDisplay.style.display = 'none';
+  updateUI();
+};
+
+qaBtn.onclick = ()=>{
+  if(!hasStarted || isQATime || isFinished) return;
+  stopInterval();
+  isQATime = true;
+  oneMinutePlayed = false;
+  isPaused = false;
+  totalTime = timeLeft = +qaTime.value;
+  timerDisp.textContent = fmt(timeLeft);
+  timerDisp.classList.remove('warning');
+  progressBar.style.width = '100%';
+  setStatus('qa','💬 ディスカッション');
+  play([659]);
+  updateUI();
+  startTimer();
+};
+
+settingsBtn.onclick = ()=>{
+  settingsPanel.classList.toggle('open');
+};
+
+volumeRange.oninput = e => volume = parseFloat(e.target.value);
+
+darkToggle.onchange = e => document.body.classList.toggle('dark', e.target.checked);
+
+// ── Book title ──
+titleInput.onkeydown = e => {
+  if(e.key === 'Enter' && titleInput.value.trim()){
+    titleDisplay.textContent = '📖 ' + titleInput.value.trim();
+    titleDisplay.style.display = 'block';
+    titleInput.style.display = 'none';
+  }
+};
+titleDisplay.onclick = () => {
+  titleDisplay.style.display = 'none';
+  titleInput.style.display = '';
+  titleInput.focus();
+};
+
+// ── Time selector live update (before start) ──
+presTime.onchange = () => {
+  if(!hasStarted){
+    totalTime = timeLeft = +presTime.value;
+    timerDisp.textContent = fmt(timeLeft);
+    progressBar.style.width = '100%';
+  }
+};
+
+// ── Init ──
+timerDisp.textContent = fmt(+presTime.value);
+updateUI();
+</script>
+</body>
+</html>
